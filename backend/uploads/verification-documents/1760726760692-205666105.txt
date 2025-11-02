@@ -1,0 +1,14 @@
+notes-on the meeting:- oct-14-2025
+
+Agendas:-
+   questions:- Language :- onboarding questions from backend but static languages are handled on the frontend.
+            :- chat features: - Users rate their symptoms from 1-10
+			      - Above 8 (period cramps) etc...,  triggeres alarm for medical staff
+			      - The users are anonymous and the user has the option to neglect or reply the chat.
+			      - If the message is not answered in 48 hours by the medical staff it will get removed.
+			      - when the user initiated the chat enable anonymity mode selection.
+
+             :- Anonymity :- health report sharing to the mdedical staff take into consideration (area, exp hours) share profile or not, select the medical staff.
+	     ;- wallet   :- gamification and other achievements.
+	     :- payment verification webhook :- 
+		      

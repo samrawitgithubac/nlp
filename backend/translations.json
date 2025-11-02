@@ -1,0 +1,64 @@
+{
+  "en": {
+    "educational": {
+      "mainCategory": {
+        "health": "Health",
+        "nutrition": "Nutrition"
+      },
+      "subCategory": {
+        "basics": "Basics"
+      },
+      "subTopic": {
+        "intro": "Introduction"
+      },
+      "paragraph": {
+        "welcome": "Welcome to the guide."
+      }
+    },
+    "verification": {
+      "documentSubmitted": "Document submitted successfully"
+    }
+  },
+  "es": {
+    "educational": {
+      "mainCategory": {
+        "health": "Salud",
+        "nutrition": "Nutrición"
+      },
+      "subCategory": {
+        "basics": "Básicos"
+      },
+      "subTopic": {
+        "intro": "Introducción"
+      },
+      "paragraph": {
+        "welcome": "Bienvenido a la guía."
+      }
+    },
+    "verification": {
+      "documentSubmitted": "Documento enviado con éxito"
+    }
+  },
+  "am": {
+    "educational": {
+      "mainCategory": {
+        "health": "ጤና"
+      }
+    }
+  },
+  "or": {
+    "educational": {
+      "mainCategory": {
+        "health": "Fayyaa",
+        "car": "konkolata"
+      }
+    }
+  },
+  "gu": {
+    "educational": {
+      "mainCategory": {
+        "welcome": "yetembi"
+      }
+    }
+  }
+}

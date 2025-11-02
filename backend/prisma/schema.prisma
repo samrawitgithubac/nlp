@@ -1,0 +1,1522 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(uuid())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  email           String?  @unique
+  emailVerified   Boolean  @default(false)
+  password        String?
+  firstName       String
+  lastName        String
+  phoneNo         String?  @unique
+  phoneNoVerified Boolean  @default(false)
+
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  sexId String?
+  sex   Sex?    @relation(fields: [sexId], references: [id])
+
+  religionId String?
+  religion   Religion? @relation(fields: [religionId], references: [id])
+
+  preferredLanguage String? @default("English")
+
+  StandardDayMethod      StandardDayMethod[]
+  CalendarRythmMethod    CalendarRythmMethod[]
+  TwoDayMethod           TwoDayMethod[]
+  BasalBodyTempMethod    BasalBodyTempMethod[]
+  SymptothermalMethod    SymptothermalMethod[]
+  FirstPeriodDate        FirstPeriodDate[]
+  OvulationMethod        OvulationMethod[]
+  Notification           Notification[]
+  AccessibilitySettings  AccessibilitySettings?
+  BreastSelfExamination  BreastSelfExamination[]
+  FitnessTracking        FitnessTracking[]
+  LifestyleTracking      LifestyleTracking[]
+  contraceptiveReminders ContraceptiveReminder[]
+
+  NutritionalTracking       NutritionalTracking[]
+  SexualActivityTracking    SexualActivityTracking[]
+  Feedback                  Feedback[]
+  FeedbackLike              FeedbackLike[]
+  patientMammograms         MammogramTest[]            @relation("PatientMammograms")
+  MedicalCounseling         MedicalCounseling[]
+  MedicalStaff              MedicalStaff?
+  consents                  PatientConsent[]
+  assignedPatients          PatientRadiologist[]       @relation("Patient")
+  PaymentData               PaymentData[]
+  Pregnancy                 Pregnancy[]
+  QuizScore                 QuizScore?
+  QuizProgress              QuizProgress?
+  // Puzzle relations
+  PuzzleProgress            PuzzleProgress?
+  PuzzleScore               PuzzleScore?
+  symptomEntries            SymptomEntry[]             @relation("UserSymptomEntries")
+  UserFertilityTrackingType UserFertilityTrackingType?
+  UserMode                  UserMode[]
+  UserOnboardingAnswer      UserOnboardingAnswer[]
+  DonationTransaction       DonationTransaction[]
+
+  // Cervical Relation fields
+  sentCervicalRequests     CervicalRequest[] @relation("SentRequests")
+  receivedCervicalRequests CervicalRequest[] @relation("ReceivedRequests")
+
+  // Cervical Patient Info Relations
+  doctorPatientRecords CervicalPatientInfo[] @relation("DoctorInfo")
+  patientRecords       CervicalPatientInfo[] @relation("Patient")
+
+  // Cervical Patient Doctor Relations
+  doctorRelations    CervicalPatientDoctorRelation[] @relation("Doctor")
+  patientRelations   CervicalPatientDoctorRelation[] @relation("Patient")
+  AdditionalUserInfo AdditionalUserInfo?
+  CervicalAnswer     CervicalAnswer[]
+
+  // Partner Relation
+  femalePartner PartnerRelation? @relation("Female")
+  malePartner   PartnerRelation? @relation("Male")
+  PartnerCode   PartnerCode[]
+  Partner       Partner?
+  sentMessages            Message[] @relation("SentMessages")
+  receivedMessages        Message[] @relation("ReceivedMessages")
+  conversations           ConversationUser[]
+
+  // Parent Relation
+  childRelations  ParentRelation[] @relation("child")
+  parentRelations ParentRelation[] @relation("Parent")
+  ParentCode      ParentCode[]
+  children        children?
+
+  @@map("users")
+}
+
+model AdditionalUserInfo {
+  userId          String         @unique
+  dateOfBirth     DateTime?      @db.Date
+  maritalStatusId String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  maritalStatus   MaritalStatus? @relation(fields: [maritalStatusId], references: [id])
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model QuizQuestion {
+  id         Int             @id @default(autoincrement())
+  text       String
+  difficulty DifficultyLevel @default(EASY)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  answers    QuizAnswer[]
+}
+
+model QuizAnswer {
+  id         Int          @id @default(autoincrement())
+  text       String
+  isCorrect  Boolean      @default(false)
+  questionId Int
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, text])
+}
+
+model QuizScore {
+  id         Int      @id @default(autoincrement())
+  score      Int      @default(0)
+  lastPlayed DateTime @default(now())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model QuizProgress {
+  id           Int             @id @default(autoincrement())
+  userId       String          @unique
+  currentLevel DifficultyLevel @default(EASY)
+  easyScore    Int             @default(0)
+  mediumScore  Int             @default(0)
+  hardScore    Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// =============================
+// Puzzle Game Models
+// =============================
+
+model Puzzle {
+  id          Int             @id @default(autoincrement())
+  description String? // Optional description for the puzzle (e.g., hints or context for graphical rendering)
+  difficulty  DifficultyLevel
+  solution    String // The correct solution as a string (e.g., serialized board state, answer key, etc.)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model PuzzleProgress {
+  id           Int             @id @default(autoincrement())
+  userId       String          @unique
+  currentLevel DifficultyLevel @default(EASY)
+  easyScore    Int             @default(0)
+  mediumScore  Int             @default(0)
+  hardScore    Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PuzzleScore {
+  id         Int      @id @default(autoincrement())
+  userId     String   @unique
+  totalScore Int      @default(0)
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Role {
+  id           String         @id @default(uuid())
+  type         String         @unique
+  InternalUser InternalUser[]
+  Institution  Institution[]
+  users        User[]
+}
+
+model Mode {
+  id                    String                 @id @default(uuid())
+  name                  String                 @unique
+  CervicalQuestionnaire CervicalQuestionnaire?
+  UserMode              UserMode[]
+  OnboardingQuestion    OnboardingQuestion[]   @relation("ModeToOnboardingQuestion")
+}
+
+model UserMode {
+  userId    String
+  modeId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  mode      Mode     @relation(fields: [modeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, modeId])
+}
+
+model Sex {
+  id                 String               @id @default(uuid())
+  type               String               @unique
+  users              User[]
+  OnboardingQuestion OnboardingQuestion[] @relation("OnboardingQuestionToSex")
+}
+
+model MaritalStatus {
+  id                 String               @id @default(uuid())
+  type               String               @unique
+  AdditionalUserInfo AdditionalUserInfo[]
+  OnboardingQuestion OnboardingQuestion[] @relation("MaritalStatusToOnboardingQuestion")
+}
+
+model Religion {
+  id    String @id @default(uuid())
+  type  String @unique
+  users User[]
+}
+
+model Profession {
+  id    String         @id @default(uuid())
+  name  String         @unique
+  staff MedicalStaff[]
+}
+
+model MedicalStaff {
+  id                    String                     @id @default(uuid())
+  userId                String                     @unique
+  licenseNumber         String                     @unique
+  professionId          String
+  statusId              String
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+  radiologistMammograms MammogramTest[]            @relation("RadiologistMammograms")
+  appointments          MedicalCounseling[]
+  profession            Profession                 @relation(fields: [professionId], references: [id])
+  status                ApprovalStatus             @relation(fields: [statusId], references: [id])
+  user                  User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  availabilities        MedicalStaffAvailability[]
+  assignedPatients      PatientRadiologist[]       @relation("Radiologist")
+  Services              Service[]                  @relation("MedicalStaffToService")
+  documents             VerificationDocument[]
+}
+
+model InstitutionType {
+  id           String        @id @default(uuid())
+  name         String        @unique
+  institutions Institution[]
+}
+
+model ApprovalStatus {
+  id           String         @id @default(uuid())
+  name         String         @unique
+  MedicalStaff MedicalStaff[]
+  institutions Institution[]
+}
+
+model Location {
+  id            String      @id @default(uuid())
+  country       String
+  region        String
+  zone          String
+  woreda        String?
+  city          String?
+  kebele        String?
+  latitude      Float?
+  longitude     Float?
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+}
+
+model Institution {
+  id              String  @id @default(uuid())
+  companyName     String
+  email           String? @unique
+  emailVerified   Boolean @default(false)
+  phoneNo         String? @unique
+  phoneNoVerified Boolean @default(false)
+  password        String?
+  license         String?
+
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  typeId String?
+  type   InstitutionType? @relation(fields: [typeId], references: [id])
+
+  statusId String?
+  status   ApprovalStatus? @relation(fields: [statusId], references: [id])
+
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  Location             Location[]
+  Services             Service[]
+  InstitutionToService InstitutionToService[]
+
+  @@map("institutions")
+}
+
+model EmailOtp {
+  id        String   @id @default(uuid())
+  email     String
+  otp       String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PhoneNoOtp {
+  id        String   @id @default(uuid())
+  phoneNo   String
+  otp       String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AccessibilitySettings {
+  accessibilitySettingId String   @id @default(uuid())
+  highContrastMode       Boolean  @default(false)
+  voiceNarrationEnabled  Boolean  @default(false)
+  leftHandedMode         Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  notificationId   String   @id @default(uuid())
+  userId           String
+  notificationType String
+  message          String
+  isRead           Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BreastSelfExamination {
+  breastSelfExamId String                   @id @default(uuid())
+  userId           String
+  examDate         DateTime
+  notes            String?
+  createdAt        DateTime                 @default(now())
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  observations     ExaminationObservation[]
+}
+
+model ExaminationMethod {
+  id                     String                   @id @default(uuid())
+  name                   String                   @unique
+  ExaminationObservation ExaminationObservation[]
+}
+
+model BreastSelfExamSymptom {
+  id           String                   @id @default(uuid())
+  name         String                   @unique
+  description  String?
+  observations ExaminationObservation[]
+}
+
+model ExaminationObservation {
+  id               String                @id @default(uuid())
+  breastSelfExamId String
+  methodId         String
+  symptomId        String
+  isObserved       Boolean
+  note             String?
+  exam             BreastSelfExamination @relation(fields: [breastSelfExamId], references: [breastSelfExamId], onDelete: Cascade)
+  method           ExaminationMethod     @relation(fields: [methodId], references: [id])
+  symptom          BreastSelfExamSymptom @relation(fields: [symptomId], references: [id])
+
+  @@unique([methodId, symptomId, breastSelfExamId])
+}
+
+model FitnessTracking {
+  fitnessId      String   @id @default(uuid())
+  userId         String
+  date           DateTime @default(now())
+  activity       String   @db.VarChar(100)
+  duration       Int
+  intensity      Int?
+  caloriesBurned Int?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LifestyleTracking {
+  lifestyleId String   @id @default(uuid())
+  userId      String
+  date        DateTime @default(now())
+  sleepHours  Float?
+  screenTime  Int?
+  meditation  Boolean?
+  smoking     Boolean?
+  alcohol     Int?
+  stressLevel Int?
+  notes       String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model NutritionalTracking {
+  nutritionId String       @id @default(uuid())
+  userId      String
+  date        DateTime     @default(now())
+  mealType    MealCategory
+  foodItems   String
+  calories    Int?
+  protein     Float?
+  carbs       Float?
+  fats        Float?
+  waterIntake Float?
+  notes       String?
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SexualActivityTracking {
+  activityId   String         @id @default(uuid())
+  userId       String
+  date         DateTime       @default(now())
+  partnerID    Int?
+  protection   ProtectionType
+  satisfaction Int?
+  notes        String?
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FirstPeriodDate {
+  firstPeriodDateId String   @id @default(uuid())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  date              DateTime @db.Date
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model StandardDayMethod {
+  StandardDayId   String   @id @default(uuid())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  firstPeriodDate DateTime @db.Date
+  noDays          Int
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CalendarRythmMethod {
+  CalendarRythmId String   @id @default(uuid())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  firstPeriodDate DateTime @db.Date
+  shortestNoDays  Int
+  longestNoDays   Int
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TwoDayMethod {
+  TwoDayId     String   @id @default(uuid())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  date         DateTime @db.Date
+  cerSecStatus Boolean
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model OvulationMethod {
+  ovulationMethodId String   @id @default(uuid())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  date              DateTime @db.Date
+  bleedingStatus    Boolean
+  cerSecStatus      Boolean
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BasalBodyTempMethod {
+  BasalBodyTempId String   @id @default(uuid())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  date            DateTime @db.Date
+  temp            Float
+  tempStatus      String
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SymptothermalMethod {
+  SymptothermalId String   @id @default(uuid())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  date            DateTime @default(now()) @db.Date
+  bleedingStatus  Boolean
+  cerSecStatus    Boolean
+  temp            Float
+  tempStatus      String
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Feedback {
+  feedbackId       String         @id @default(uuid())
+  userId           String
+  parentFeedbackId String?
+  likes            Int?           @default(0)
+  comment          String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  parentFeedback   Feedback?      @relation("Reply", fields: [parentFeedbackId], references: [feedbackId])
+  replies          Feedback[]     @relation("Reply")
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Likes            FeedbackLike[]
+}
+
+model FeedbackLike {
+  likeId     String   @id @default(uuid())
+  userId     String
+  feedbackId String
+  createdAt  DateTime @default(now())
+  Feedback   Feedback @relation(fields: [feedbackId], references: [feedbackId], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MedicalCounseling {
+  medCounId      String                   @id @default(uuid())
+  userId         String
+  date           DateTime
+  startTime      String
+  endTime        String
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  availabilityId Int
+  medicalStaffId String
+  availability   MedicalStaffAvailability @relation(fields: [availabilityId], references: [id], onDelete: Cascade)
+  medicalStaff   MedicalStaff             @relation(fields: [medicalStaffId], references: [id], onDelete: Cascade)
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model InternalUser {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  username  String   @unique
+  password  String
+  roleId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  role      Role     @relation(fields: [roleId], references: [id])
+}
+
+model EduMainCategory {
+  id            String           @id @default(uuid())
+  name          String           @unique
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @default(now()) @updatedAt
+  subCategories EduSubCategory[]
+}
+
+model EduSubCategory {
+  id             String               @id @default(uuid())
+  name           String
+  mainCategoryId String
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @default(now()) @updatedAt
+  mainCategory   EduMainCategory      @relation(fields: [mainCategoryId], references: [id], onDelete: Cascade)
+  contents       EducationalContent[]
+
+  @@unique([name, mainCategoryId])
+}
+
+model EducationalContent {
+  id            String         @id @default(uuid())
+  title         String
+  description   String?
+  subCategoryId String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now()) @updatedAt
+  language      String         @default("english")
+  EduImage      EduImage[]
+  eduSubTopics  EduSubTopic[]
+  subCategory   EduSubCategory @relation(fields: [subCategoryId], references: [id], onDelete: Cascade)
+  paragraphs    Paragraph[]
+}
+
+model EduSubTopic {
+  id                 String              @id @default(uuid())
+  title              String
+  eduContentId       String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @default(now()) @updatedAt
+  order              Int?
+  parentId           String?
+  EduImage           EduImage[]
+  educationalContent EducationalContent? @relation(fields: [eduContentId], references: [id], onDelete: Cascade)
+  parent             EduSubTopic?        @relation("Sub-subtopic", fields: [parentId], references: [id], onDelete: Cascade)
+  children           EduSubTopic[]       @relation("Sub-subtopic")
+  paragraphs         Paragraph[]
+}
+
+model Paragraph {
+  id                 String              @id @default(uuid())
+  text               String
+  eduContentId       String?
+  eduSubTopicId      String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @default(now()) @updatedAt
+  order              Int?
+  EduImage           EduImage[]
+  educationalContent EducationalContent? @relation(fields: [eduContentId], references: [id], onDelete: Cascade)
+  eduSubTopic        EduSubTopic?        @relation(fields: [eduSubTopicId], references: [id], onDelete: Cascade)
+}
+
+model EduImage {
+  id                 String              @id @default(uuid())
+  mimeType           String
+  eduContentId       String?
+  eduSubTopicId      String?
+  eduParagraphId     String?
+  url                String
+  educationalContent EducationalContent? @relation(fields: [eduContentId], references: [id], onDelete: Cascade)
+  eduParagraph       Paragraph?          @relation(fields: [eduParagraphId], references: [id], onDelete: Cascade)
+  eduSubTopic        EduSubTopic?        @relation(fields: [eduSubTopicId], references: [id], onDelete: Cascade)
+}
+
+model ContraceptiveReminder {
+  reminderId          Int               @id @default(autoincrement())
+  userId              String
+  contraceptiveType   ContraceptiveType
+  scheduleDate        DateTime
+  frequency           String?           @db.VarChar(50)
+  notificationEnabled Boolean           @default(true)
+  notes               String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FertilityTrackingMethod {
+  methodId    Int      @id @default(autoincrement())
+  name        String   @db.VarChar(100)
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  topics      Topic[]
+}
+
+model Topic {
+  topicId    Int                     @id @default(autoincrement())
+  methodId   Int
+  title      String                  @db.VarChar(100)
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @updatedAt
+  subtopics  Subtopic[]
+  method     FertilityTrackingMethod @relation(fields: [methodId], references: [methodId], onDelete: Cascade)
+  paragraphs TopicParagraph[]
+}
+
+model TopicParagraph {
+  paragraphId Int      @id @default(autoincrement())
+  topicId     Int
+  content     String
+  order       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  topic       Topic    @relation(fields: [topicId], references: [topicId], onDelete: Cascade)
+}
+
+model Subtopic {
+  subtopicId Int                 @id @default(autoincrement())
+  topicId    Int
+  title      String              @db.VarChar(100)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  topic      Topic               @relation(fields: [topicId], references: [topicId], onDelete: Cascade)
+  paragraphs SubtopicParagraph[]
+}
+
+model SubtopicParagraph {
+  paragraphId Int      @id @default(autoincrement())
+  subtopicId  Int
+  content     String
+  order       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  subtopic    Subtopic @relation(fields: [subtopicId], references: [subtopicId], onDelete: Cascade)
+}
+
+model SymptomCategory {
+  id        Int           @id @default(autoincrement())
+  name      String        @unique
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  symptoms  SymptomType[] @relation("CategorySymptoms")
+}
+
+model SymptomType {
+  id         Int             @id @default(autoincrement())
+  categoryId Int
+  name       String          @unique
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  entries    SymptomEntry[]  @relation("SymptomTypeEntries")
+  category   SymptomCategory @relation("CategorySymptoms", fields: [categoryId], references: [id])
+}
+
+model SymptomEntry {
+  id            Int         @id @default(autoincrement())
+  userId        String
+  symptomTypeId Int
+  intensity     Int
+  date          DateTime
+  notes         String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  symptomType   SymptomType @relation("SymptomTypeEntries", fields: [symptomTypeId], references: [id])
+  user          User        @relation("UserSymptomEntries", fields: [userId], references: [id])
+}
+
+model Pregnancy {
+  id                      String                    @id @default(uuid())
+  userId                  String
+  lnmpDate                DateTime
+  edd                     DateTime
+  ultrasoundOverride      DateTime?
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime                  @updatedAt
+  user                    User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  PregnancySymptomLogDate PregnancySymptomLogDate[]
+}
+
+model PregnancyTrimester {
+  id               String             @id @default(uuid())
+  name             String             @unique
+  startWeek        Int
+  endWeek          Int
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  PregnancySymptom PregnancySymptom[]
+}
+
+model PregnancySymptom {
+  id                          String                        @id @default(uuid())
+  name                        String
+  trimesterId                 String
+  createdAt                   DateTime                      @default(now())
+  updatedAt                   DateTime                      @updatedAt
+  trimester                   PregnancyTrimester            @relation(fields: [trimesterId], references: [id], onDelete: Cascade)
+  PregnancySymptomObservation PregnancySymptomObservation[]
+
+  @@unique([trimesterId, name])
+}
+
+model PregnancySymptomLogDate {
+  id          String                        @id @default(uuid())
+  pregnancyId String
+  loggedDate  DateTime
+  note        String?
+  createdAt   DateTime                      @default(now())
+  updatedAt   DateTime                      @updatedAt
+  pregnancy   Pregnancy                     @relation(fields: [pregnancyId], references: [id], onDelete: Cascade)
+  symptoms    PregnancySymptomObservation[]
+
+  @@unique([pregnancyId, loggedDate])
+}
+
+model PregnancySymptomObservation {
+  id           String                  @id @default(uuid())
+  symptomId    String
+  severity     Int                     @default(0)
+  loggedDateId String
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  loggedDate   PregnancySymptomLogDate @relation(fields: [loggedDateId], references: [id], onDelete: Cascade)
+  symptom      PregnancySymptom        @relation(fields: [symptomId], references: [id])
+
+  @@unique([symptomId, loggedDateId])
+}
+
+model CervicalQuestionnaire {
+  id               String             @id @default(uuid())
+  title            String
+  code             String             @unique
+  modeId           String?            @unique
+  CervicalQuestion CervicalQuestion[]
+  mode             Mode?              @relation(fields: [modeId], references: [id])
+}
+
+model CervicalQuestion {
+  id                   String                  @id @default(uuid())
+  questionnaireId      String
+  question             String
+  answerType           QuestionnaireAnswerType
+  order                Int
+  code                 String
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  Answer               CervicalAnswer[]
+  CervicalAnswerOption CervicalAnswerOption[]
+  questionnaire        CervicalQuestionnaire   @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+
+  @@unique([questionnaireId, code])
+}
+
+model CervicalAnswerOption {
+  id                           String                         @id @default(uuid())
+  questionId                   String
+  label                        String
+  order                        Int                            @default(0)
+  code                         String
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime                       @updatedAt
+  Answer                       CervicalAnswer[]
+  question                     CervicalQuestion               @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  CervicalAnswerSelectedOption CervicalAnswerSelectedOption[]
+
+  @@unique([questionId, code])
+}
+
+model CervicalAnswer {
+  id                           String                         @id @default(uuid())
+  userId                       String
+  questionId                   String
+  valueText                    String?
+  valueNumber                  Float?
+  valueBoolean                 Boolean?
+  valueDate                    DateTime?
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime                       @updatedAt
+  cervicalAnswerOptionId       String?
+  CervicalAnswerOption         CervicalAnswerOption?          @relation(fields: [cervicalAnswerOptionId], references: [id])
+  question                     CervicalQuestion               @relation(fields: [questionId], references: [id])
+  user                         User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  CervicalAnswerSelectedOption CervicalAnswerSelectedOption[]
+
+  @@unique([userId, questionId])
+}
+
+model CervicalAnswerSelectedOption {
+  answerId       String
+  answerOptionId String
+  answer         CervicalAnswer       @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  answerOption   CervicalAnswerOption @relation(fields: [answerOptionId], references: [id], onDelete: Cascade)
+
+  @@id([answerId, answerOptionId])
+}
+
+model FertilityTrackingType {
+  id                        String                      @id @default(uuid())
+  name                      String                      @unique
+  UserFertilityTrackingType UserFertilityTrackingType[]
+}
+
+model UserFertilityTrackingType {
+  userId    String                @unique
+  methodId  String
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+  method    FertilityTrackingType @relation(fields: [methodId], references: [id], onDelete: Cascade)
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CervicalRequest {
+  id         String   @id @default(uuid())
+  senderId   String
+  receiverId String
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  receiver   User     @relation("ReceivedRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+  sender     User     @relation("SentRequests", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+}
+
+model CervicalPatientDoctorRelation {
+  id        String   @id @default(uuid())
+  patientId String
+  doctorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  doctor    User     @relation("Doctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  patient   User     @relation("Patient", fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, doctorId])
+}
+
+model CervicalPatientInfo {
+  id                 String               @id @default(uuid())
+  recordNo           String?
+  patientId          String
+  fullName           String
+  dob                DateTime
+  phoneNo            String?
+  address            String?
+  doctorId           String?
+  doctor             User?                @relation("DoctorInfo", fields: [doctorId], references: [id])
+  patient            User                 @relation("Patient", fields: [patientId], references: [id], onDelete: Cascade)
+  GynecologicHistory GynecologicHistory[]
+
+  @@unique([patientId, doctorId])
+  @@unique([doctorId, recordNo])
+}
+
+model GynecologicHistory {
+  id                  String              @id @default(uuid())
+  patientInfoId       String
+  purposeOfVisit      PurposeOfVisit
+  patientComplaint    String?
+  previousPapDate     DateTime?
+  abnormalResult      AbnormalResult?
+  abnormalOther       String?
+  previousHPV         Boolean?
+  hpvResult           String?
+  lmp                 DateTime?
+  cycleStatus         CycleStatus?
+  pregnantWeeks       Int?
+  gravida             Int?
+  para                Int?
+  sab                 Boolean?
+  tab                 Boolean?
+  ageFirstBirth       Int?
+  ageFirstIntercourse Int?
+  numberPartners      Int?
+  postcoitalBleeding  Boolean?
+  dyspareunia         Boolean?
+  contraceptiveUse    Boolean?
+  contraceptiveType   String?
+  smoking             Boolean?
+  packsPerDay         Int?
+  smokingYears        Int?
+  immunosuppressed    Boolean?
+  immunoDetails       String?
+  familyHxCancer      String?
+  personalHxCancer    String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  carePlan            CarePlan?
+  patientInfo         CervicalPatientInfo @relation(fields: [patientInfoId], references: [id])
+  screeningDetails    ScreeningDetails?
+  results             ScreeningResult?
+}
+
+model ScreeningDetails {
+  id             String             @id @default(uuid())
+  gynecHistoryId String             @unique
+  testType       TestType
+  sampleSource   SampleSource
+  procedure      String?
+  gyneHistory    GynecologicHistory @relation(fields: [gynecHistoryId], references: [id], onDelete: Cascade)
+}
+
+model ScreeningResult {
+  id             String             @id @default(uuid())
+  gynecHistoryId String             @unique
+  resultDate     DateTime?
+  cytology       CytologyResult
+  abnormalType   AbnormalResult?
+  abnormalOther  String?
+  hpvPositive    Boolean?
+  hpvType        String?
+  comments       String?
+  gyneHistory    GynecologicHistory @relation(fields: [gynecHistoryId], references: [id], onDelete: Cascade)
+}
+
+model CarePlan {
+  id             String             @id @default(uuid())
+  gynecHistoryId String             @unique
+  planType       CarePlanType
+  repeatMonths   Int?
+  colposcopyDate DateTime?
+  biopsyDate     DateTime?
+  treatment      String?
+  other          String?
+  gyneHistory    GynecologicHistory @relation(fields: [gynecHistoryId], references: [id], onDelete: Cascade)
+}
+
+model Service {
+  id                   String                 @id @default(uuid())
+  name                 String                 @unique
+  InstitutionToService InstitutionToService[]
+  medicalStaffs        MedicalStaff[]         @relation("MedicalStaffToService")
+  Institution          Institution?           @relation(fields: [institutionId], references: [id])
+  institutionId        String?
+}
+
+model OnboardingAnswerOption {
+  id                             String                           @id @default(uuid())
+  questionId                     String
+  text                           String
+  createdAt                      DateTime                         @default(now())
+  updatedAt                      DateTime                         @updatedAt
+  code                           String
+  question                       OnboardingQuestion               @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  OnboardingAnswerSelectedOption OnboardingAnswerSelectedOption[]
+  UserOnboardingAnswer           UserOnboardingAnswer[]
+
+  @@unique([questionId, code])
+}
+
+model AgeGroup {
+  id                 String               @id @default(uuid())
+  name               String               @unique
+  minAge             Int?
+  maxAge             Int?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @default(now()) @updatedAt
+  OnboardingQuestion OnboardingQuestion[] @relation("AgeGroupToOnboardingQuestion")
+}
+
+model OnboardingQuestion {
+  id            String                   @id @default(uuid())
+  question      String
+  isCritical    Boolean                  @default(false)
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @default(now()) @updatedAt
+  answerType    QuestionnaireAnswerType
+  code          String                   @unique
+  order         Int                      @default(0)
+  languageId    Int
+  language      LanguageOption           @relation(fields: [languageId], references: [id])
+  answerOptions OnboardingAnswerOption[]
+  answers       UserOnboardingAnswer[]
+  ageGroup      AgeGroup[]               @relation("AgeGroupToOnboardingQuestion")
+  maritalStatus MaritalStatus[]          @relation("MaritalStatusToOnboardingQuestion")
+  userMode      Mode[]                   @relation("ModeToOnboardingQuestion")
+  sex           Sex[]                    @relation("OnboardingQuestionToSex")
+}
+
+model UserOnboardingAnswer {
+  id                             String                           @id @default(uuid())
+  userId                         String
+  questionId                     String
+  createdAt                      DateTime                         @default(now())
+  updatedAt                      DateTime                         @updatedAt
+  onboaringAnswerOptionId        String?
+  valueBoolean                   Boolean?
+  valueDate                      DateTime?
+  valueNumber                    Float?
+  valueText                      String?
+  OnboardingAnswerSelectedOption OnboardingAnswerSelectedOption[]
+  OnboardingAnswerOption         OnboardingAnswerOption?          @relation(fields: [onboaringAnswerOptionId], references: [id], onDelete: Cascade)
+  question                       OnboardingQuestion               @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user                           User                             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+}
+
+model OnboardingAnswerSelectedOption {
+  answerId       String
+  answerOptionId String
+  answer         UserOnboardingAnswer   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  answerOption   OnboardingAnswerOption @relation(fields: [answerOptionId], references: [id], onDelete: Cascade)
+
+  @@id([answerId, answerOptionId])
+}
+
+model PaymentData {
+  paymentId Int      @id @default(autoincrement())
+  tx_ref    String   @unique
+  userId    String
+  date      DateTime @default(now())
+  note      String
+  Amount    Float
+  verified  Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DonationTransaction {
+  id        Int      @id @default(autoincrement())
+  donorId   String
+  amount    Float
+  timestamp DateTime @default(now())
+  note      String?
+  txRef     String   @unique
+  donor     User     @relation(fields: [donorId], references: [id], onDelete: Cascade)
+
+  @@map("donation_transactions")
+}
+
+model MammogramTest {
+  id                      Int           @id @default(autoincrement())
+  patientId               String
+  radiologistId           String
+  primaryCareProvider     String?
+  examinationDate         DateTime      @db.Date
+  facilityName            String?
+  mammogramType           MammogramType
+  breastDensity           String?
+  masses                  String?
+  calcifications          String?
+  architecturalDistortion String?
+  asymmetry               String?
+  lymphNodes              String?
+  skinNippleEvaluation    String?
+  implantEvaluation       String?
+  comparisonPreviousExams String?
+  imageQuality            String?
+  otherFindings           String?
+  biRadsCategory          String
+  radiologistImpression   String
+  recommendations         String?
+  patientComments         String?
+  otherObservations       String?
+  nextMammogramDate       DateTime?     @db.Date
+  additionalTests         String?
+  nextAppointment         DateTime?     @db.Date
+  imageUrl                String?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+  patient                 User          @relation("PatientMammograms", fields: [patientId], references: [id], onDelete: Cascade)
+  radiologist             MedicalStaff  @relation("RadiologistMammograms", fields: [radiologistId], references: [id], onDelete: Cascade)
+}
+
+model PatientConsent {
+  id          Int       @id @default(autoincrement())
+  patientId   String
+  consentType String
+  granted     Boolean   @default(false)
+  grantedAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  patient     User      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+}
+
+model PatientRadiologist {
+  id            Int          @id @default(autoincrement())
+  patientId     String
+  radiologistId String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  patient       User         @relation("Patient", fields: [patientId], references: [id], onDelete: Cascade)
+  radiologist   MedicalStaff @relation("Radiologist", fields: [radiologistId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, radiologistId])
+}
+
+model MedicalStaffAvailability {
+  id             Int                 @id @default(autoincrement())
+  medicalStaffId String
+  date           DateTime            @db.Date
+  startTime      String
+  endTime        String
+  isBooked       Boolean             @default(false)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  appointments   MedicalCounseling[]
+  medicalStaff   MedicalStaff        @relation(fields: [medicalStaffId], references: [id], onDelete: Cascade)
+}
+
+model InstitutionToService {
+  A            String
+  B            String
+  institutions Institution @relation(fields: [A], references: [id], onDelete: Cascade)
+  Service      Service     @relation(fields: [B], references: [id], onDelete: Cascade)
+
+  @@id([A, B], map: "_InstitutionToService_AB_pkey")
+  @@index([B], map: "_InstitutionToService_B_index")
+  @@map("_InstitutionToService")
+}
+
+model LanguageOption {
+  id                 Int                  @id @default(autoincrement())
+  name               String               @unique
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  OnboardingQuestion OnboardingQuestion[]
+}
+
+enum MealCategory {
+  breakfast
+  lunch
+  dinner
+  snack
+}
+
+enum ProtectionType {
+  none
+  condom
+  pill
+  other
+}
+
+enum ContraceptiveType {
+  Pill
+  Patch
+  Injection
+  IUD
+  Other
+}
+
+enum DifficultyLevel {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum QuestionnaireAnswerType {
+  SINGLE_CHOICE
+  MULTI_CHOICE
+  BOOLEAN
+  NUMBER
+  TEXT
+  DATE
+}
+
+enum CervicalRequestStatus {
+  ACCEPTED
+  REJECTED
+}
+
+enum PurposeOfVisit {
+  ROUTINE
+  FOLLOW_UP
+  COMPLAINT
+}
+
+enum AbnormalResult {
+  ASCUS
+  LSIL
+  HSIL
+  AGC
+  OTHER
+}
+
+enum CycleStatus {
+  REGULAR
+  IRREGULAR
+  MENOPAUSE
+  PREGNANT
+}
+
+enum TestType {
+  PAP_SMEAR
+  HPV_DNA
+  VIA
+  CO_TEST
+  OTHER
+}
+
+enum SampleSource {
+  ENDOCERVICAL
+  ECTOCERVICAL
+  COMBINED
+  OTHER
+}
+
+enum CytologyResult {
+  NORMAL
+  ABNORMAL
+  UNSATISFACTORY
+}
+
+enum CarePlanType {
+  ROUTINE
+  REPEAT
+  COLPOSCOPY
+  BIOPSY
+  TREATMENT
+  OTHER
+}
+
+enum MammogramType {
+  SCREENING
+  DIAGNOSTIC
+}
+
+model PartnerCode {
+  id        String   @id @default(uuid())
+  code       String
+  email     String
+  expiresAt DateTime
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, email])
+}
+
+model PartnerRelation {
+  id String @id @default(uuid())
+
+  userId String @unique
+  user   User   @relation("Female", fields: [userId], references: [id], onDelete: Cascade)
+
+  partnerId String @unique
+  partner   User   @relation("Male", fields: [partnerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Partner {
+  id String @id @default(uuid())
+
+  firstName   String
+  lastName    String?
+  dateOfBirth DateTime @db.Date
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ParentCode {
+  id        String   @id @default(uuid())
+  code       String
+  email     String
+  expiresAt DateTime
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, email])
+}
+
+model ParentRelation {
+  id String @id @default(uuid())
+
+  childId String
+  child   User   @relation("child", fields: [childId], references: [id], onDelete: Cascade)
+
+  parentId String
+  parent   User   @relation("Parent", fields: [parentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([childId, parentId])
+}
+
+model children {
+  id String @id @default(uuid())
+
+  firstName   String
+  lastName    String?
+  dateOfBirth DateTime @db.Date
+
+  parentId String @unique
+  parent   User   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+// =============================
+// Anonymous Mode Models
+// =============================
+
+model AnonymousUser {
+  id         String   @id @default(uuid())
+  sessionId  String   @unique
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastActive DateTime @default(now())
+
+  // Anonymous feedback
+  AnonymousFeedback AnonymousFeedback[]
+
+  // Anonymous quiz progress
+  AnonymousQuizProgress AnonymousQuizProgress?
+  AnonymousQuizScore    AnonymousQuizScore?
+
+  // Anonymous puzzle progress
+  AnonymousPuzzleProgress AnonymousPuzzleProgress?
+  AnonymousPuzzleScore    AnonymousPuzzleScore?
+
+  @@map("anonymous_users")
+}
+
+model AnonymousSession {
+  id         String   @id @default(uuid())
+  sessionId  String   @unique
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastActive DateTime @default(now())
+  isActive   Boolean  @default(true)
+
+  @@map("anonymous_sessions")
+}
+
+model AnonymousFeedback {
+  id               String   @id @default(uuid())
+  sessionId        String
+  parentFeedbackId String?
+  likes            Int?     @default(0)
+  comment          String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Relations
+  parentFeedback AnonymousFeedback?  @relation("Reply", fields: [parentFeedbackId], references: [id])
+  replies        AnonymousFeedback[] @relation("Reply")
+  anonymousUser  AnonymousUser       @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+
+  @@map("anonymous_feedback")
+}
+
+model AnonymousQuizProgress {
+  id           Int             @id @default(autoincrement())
+  sessionId    String          @unique
+  currentLevel DifficultyLevel @default(EASY)
+  easyScore    Int             @default(0)
+  mediumScore  Int             @default(0)
+  hardScore    Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  anonymousUser AnonymousUser @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+
+  @@map("anonymous_quiz_progress")
+}
+
+model AnonymousQuizScore {
+  id         Int      @id @default(autoincrement())
+  sessionId  String   @unique
+  score      Int      @default(0)
+  lastPlayed DateTime @default(now())
+
+  anonymousUser AnonymousUser @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+
+  @@map("anonymous_quiz_scores")
+}
+
+model AnonymousPuzzleProgress {
+  id           Int             @id @default(autoincrement())
+  sessionId    String          @unique
+  currentLevel DifficultyLevel @default(EASY)
+  easyScore    Int             @default(0)
+  mediumScore  Int             @default(0)
+  hardScore    Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  anonymousUser AnonymousUser @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+
+  @@map("anonymous_puzzle_progress")
+}
+
+model AnonymousPuzzleScore {
+  id         Int      @id @default(autoincrement())
+  sessionId  String   @unique
+  totalScore Int      @default(0)
+  updatedAt  DateTime @updatedAt
+
+  anonymousUser AnonymousUser @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+
+  @@map("anonymous_puzzle_scores")
+}
+// New enum for document types
+enum DocumentType {
+  LICENSE
+  CERTIFICATE
+  ID_PROOF
+  OTHER
+}
+
+// New model for verification documents
+model VerificationDocument {
+  id             String       @id @default(uuid())
+  medicalStaffId String
+  documentType   DocumentType
+  fileUrl        String       // Path or URL to the uploaded file (e.g., S3 link or local path)
+  description    String?      // Optional description provided by the staff
+  uploadedAt     DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  medicalStaff   MedicalStaff @relation(fields: [medicalStaffId], references: [id], onDelete: Cascade)
+
+  @@map("verification_documents")
+}
+// new models for chat feature
+model Conversation {
+  id String @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  users ConversationUser[]
+  messages Message[]
+}
+model ConversationUser {
+  conversationId String
+  userId  String
+  conversation Conversation @relation(fields: [conversationId],references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+}
+model Message {
+  id String @id @default(uuid())
+  content String
+  createdAt DateTime @default(now())
+  senderId String
+  receiverId String
+  conversationId String
+  isRead  Boolean @default(false)
+  sender User @relation("SentMessages", fields: [senderId],references: [id])
+  receiver User @relation("ReceivedMessages", fields: [receiverId],references: [id])
+  conversation Conversation @relation(fields: [conversationId],references: [id], onDelete: Cascade)
+}

@@ -1,0 +1,1 @@
+export * from './accesibility-setting.dto';

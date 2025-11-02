@@ -1,0 +1,1 @@
+export * from './fertility-traking-type.guard'

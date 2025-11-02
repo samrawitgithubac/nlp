@@ -1,0 +1,46 @@
+services:
+  # frontend:
+  #   build: ./frontend
+  #   container_name: frontend
+  #   ports:
+  #     - "8082:8081"  # Metro Bundler
+  #     - "19000:19000" # Expo Go
+  #     - "19001:19001" # Expo Debugger
+  #   depends_on:
+  #     - backend
+  #   volumes:
+  #     - ./frontend:/app  # Sync local files with container
+  #     - /app/node_modules  # Prevent overwriting node_modules
+  #   # env_file:
+  #   #   - ./frontend/.env
+  #   stdin_open: true
+  #   tty: true
+
+  backend:
+    build: ./backend
+    container_name: backend
+    ports:
+      - "3000:3000"
+      - "5555:5555"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - db                                  
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+  db:
+    image: postgres:16-alpine
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ncm
+    ports:
+      - "8000:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

@@ -1,0 +1,1 @@
+export * from './cervical-patient-info.dto';

@@ -1,0 +1,1 @@
+export * from './breast-self-examination.enum';
